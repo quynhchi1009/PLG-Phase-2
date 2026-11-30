@@ -10,7 +10,10 @@ export interface Order {
   item: string
   /** Second line, e.g. "3,047 credits · renews yearly". */
   detail: string
+  /** Charged today, after any credit. */
   amount: number
+  /** Value of unused credits taken off the item price (PRD 0.1); the item line then shows the full price. */
+  credit?: { label: string; amount: number }
   /** Where "Back" returns to if the customer abandons checkout. */
   returnTo: Route
 }

@@ -290,10 +290,6 @@
   .payment-details > .btn {
     margin-inline-start: auto;
   }
-
-  .settings .payment-details__hint--failed {
-    color: var(--color-content-on-negative-elevated);
-  }
 }
 
 /* Auto top up payment buttons (the pay-now confirm and the report prompt). While the charge is in

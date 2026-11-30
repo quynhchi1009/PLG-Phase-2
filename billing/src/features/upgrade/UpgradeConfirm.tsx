@@ -3,7 +3,16 @@ import { Check, CircleHelp } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Checklist, InfoTip } from '../../components/ui/primitives'
-import { GROWTH_PERKS, PLANS, UPGRADE_PERKS, formatAmount, formatCount, formatPrice, isUpgrade } from '../../data/plans'
+import {
+  GROWTH_PERKS,
+  PLANS,
+  UPGRADE_PERKS,
+  formatAmount,
+  formatCount,
+  formatPrice,
+  isUpgrade,
+  upgradeQuote,
+} from '../../data/plans'
 import { formatDate } from '../../data/history'
 import { TODAY, nextBillingDate, useBilling, type PaidPlanId } from '../../state/billing'
 import { CheckoutDisclosure } from '../rollout/CheckoutDisclosure'
@@ -64,8 +73,11 @@ function UpgradeBody({
   const [target, setTarget] = useState<PaidPlanId>(planId)
   useEffect(() => setTarget(planId), [planId])
   const plan = PLANS[target]
-  const carry = renewing ? 0 : state.creditsRemaining
+  // PRD 0.1: unused credits roll over, or (Flex → Growth) their value comes off today's payment.
+  const quote = renewing ? null : upgradeQuote(state.planId, target, state.creditsRemaining)
+  const carry = quote?.carry ?? 0
   const total = (plan.credits ?? 0) + carry
+  const dueToday = quote?.amount ?? plan.price ?? 0
   const growth = target === 'monthly' || target === 'yearly'
   const yearly = target === 'yearly'
   // Rolled-over credits expire with the new plan's first renewal (PRD, Part 2).
@@ -164,9 +176,27 @@ function UpgradeBody({
             <dd>+{formatCount(carry)} Credits</dd>
           </div>
         )}
+        {quote && quote.credit > 0 && (
+          <div className="upc__carry">
+            <dt>
+              {formatCount(quote.creditFrom)} unused Flex credits
+              <InfoTip label="Why unused credits come off the price" icon={<CircleHelp size={16} aria-hidden />}>
+                {target === 'monthly'
+                  ? `Their value is taken off your first month. From ${renewsOn} you pay ${formatPrice(plan.price ?? 0)} a month.`
+                  : 'Their value is taken off your first payment.'}{' '}
+                They don&apos;t roll over.
+              </InfoTip>
+            </dt>
+            <dd>−{formatAmount(quote.credit)}</dd>
+          </div>
+        )}
         <div className="upc__total">
           <dt>{renewing ? 'Total credits after renewal' : 'Total credits after upgrade'}</dt>
           <dd>{formatCount(total)} Credits</dd>
+        </div>
+        <div className="upc__due">
+          <dt>Due today</dt>
+          <dd>{formatAmount(dueToday)}</dd>
         </div>
       </dl>
 

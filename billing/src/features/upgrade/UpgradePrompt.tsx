@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Badge, Checklist } from '../../components/ui/primitives'
-import { PLANS, UPGRADE_PERKS, formatCount, formatPrice } from '../../data/plans'
+import { PLANS, UPGRADE_PERKS, formatCount, formatPrice, upgradeQuote } from '../../data/plans'
 import { canTopUp, useBilling } from '../../state/billing'
 import { useUi } from '../../state/ui'
 import { useCheckout } from './checkout'
@@ -129,7 +129,7 @@ export function UpgradePrompt({
                 upgrade('yearly')
               }}
             >
-              Confirm and pay {formatPrice(y.price ?? 0)}
+              Confirm and pay {formatPrice(upgradeQuote(state.planId, 'yearly', state.creditsRemaining).amount)}
             </Button>
             <Button variant="link" onClick={viewPlans}>
               View other upgrade options

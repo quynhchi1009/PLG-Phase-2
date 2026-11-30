@@ -95,6 +95,9 @@ export function CheckoutPage() {
       </div>
     )
 
+  // The item line and subtotal show the plan's full price; a credit (PRD 0.1) comes off before the total.
+  const listAmount = order.amount + (order.credit?.amount ?? 0)
+
   return (
     <div className="checkout">
       <section className="checkout__summary" aria-labelledby={titleId}>
@@ -115,12 +118,21 @@ export function CheckoutPage() {
               {order.item}
               <span>{order.detail}</span>
             </dt>
-            <dd>{formatAmount(order.amount)}</dd>
+            <dd>{formatAmount(listAmount)}</dd>
           </div>
           <div className="checkout__subtotal">
             <dt>Subtotal</dt>
-            <dd>{formatAmount(order.amount)}</dd>
+            <dd>{formatAmount(listAmount)}</dd>
           </div>
+          {order.credit && (
+            <div>
+              <dt>
+                Credit applied
+                <span>Value of {order.credit.label}</span>
+              </dt>
+              <dd>−{formatAmount(order.credit.amount)}</dd>
+            </div>
+          )}
           <div className="checkout__grand">
             <dt>Total due today</dt>
             <dd>{formatAmount(order.amount)}</dd>

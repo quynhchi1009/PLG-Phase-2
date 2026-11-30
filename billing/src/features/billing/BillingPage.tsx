@@ -453,24 +453,20 @@ function AutoTopUp() {
 /* Last row of the settings card, on every plan in use (active or cancelling). AsiaVerify holds no card data
    (no number, brand or expiry): Stripe keeps the payment details, so the row says where they live and offers
    the one action, which hands off to Stripe like the Payment failed banner and pop-up. Built like the Auto top up
-   row above it: label and line on the left, the control on the card's right edge. After a failed charge the
-   line says so in the negative ink. */
+   row above it: label and line on the left, the control on the card's right edge. The line never changes: after a
+   failed charge the banner above the cards already says what happened, so the row does not repeat it (30 Nov 2026). */
 function PaymentDetails() {
-  const { state } = useBilling()
   const payOnStripe = usePayOnStripe()
   const labelId = useId()
   const hintId = useId()
-  const failed = state.planId !== 'flex' && state.status === 'active' && state.paymentFailed
   return (
     <div className="payment-details" role="group" aria-labelledby={labelId}>
       <div className="payment-details__text">
         <p className="settings__label" id={labelId}>
           Payment details
         </p>
-        <p className={failed ? 'settings__hint payment-details__hint--failed' : 'settings__hint'} id={hintId}>
-          {failed
-            ? "Your last payment didn't go through. Update your payment details on Stripe."
-            : 'Managed securely by Stripe.'}
+        <p className="settings__hint" id={hintId}>
+          Managed securely by Stripe.
         </p>
       </div>
       <Button size="sm" variant="secondary" aria-describedby={hintId} onClick={payOnStripe}>

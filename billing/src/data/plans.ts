@@ -125,6 +125,46 @@ export const TOP_UP: Record<'flex' | 'monthly' | 'yearly', { credits: number; pr
   yearly: { credits: 3047, price: 999, once: false },
 }
 
+/**
+ * Dollar value of one Flex credit: the Flex price per credit ($249 for 623, the same for the plan and its
+ * one top-up). Assumption until the product owner confirms which rate values leftover credits (0.1 audit, B1).
+ */
+export const FLEX_CREDIT_VALUE = 249 / 623
+
+/** What an upgrade costs today and what happens to the unused credits (PRD 0.1, credits when upgrading). */
+export interface UpgradeQuote {
+  /** The new plan's full price. */
+  price: number
+  /** Value of the unused credits taken off the first payment; 0 when nothing is taken off. */
+  credit: number
+  /** Unused credits whose value is taken off (they do not roll over). */
+  creditFrom: number
+  /** Unused credits added to the new plan; 0 when they are taken off the price instead. */
+  carry: number
+  /** Charged today: price − credit. */
+  amount: number
+}
+
+const cents = (n: number) => Math.round(n * 100) / 100
+
+/**
+ * PRD 0.1:
+ * - Flex → Growth monthly, credits worth ≤ $99: no rollover; their value comes off month 1.
+ * - Flex → Growth monthly, credits worth > $99: full $99; credits roll over.
+ * - Flex → Growth yearly: no rollover; their value comes off the first payment.
+ * - Any other upgrade (Growth monthly → yearly): not changed yet; credits roll over at full price.
+ */
+export function upgradeQuote(from: PlanId, to: PlanId, creditsRemaining: number): UpgradeQuote {
+  const price = PLANS[to].price ?? 0
+  const rollOver = { price, credit: 0, creditFrom: 0, carry: creditsRemaining, amount: price }
+  if (from !== 'flex' || creditsRemaining <= 0) return rollOver
+  const worth = cents(creditsRemaining * FLEX_CREDIT_VALUE)
+  if (to === 'monthly' && worth > price) return rollOver
+  if (to !== 'monthly' && to !== 'yearly') return rollOver
+  const credit = Math.min(worth, price)
+  return { price, credit, creditFrom: creditsRemaining, carry: 0, amount: cents(price - credit) }
+}
+
 /** What a customer gains by moving to a plan, shown in upgrade dialogs. */
 export const UPGRADE_PERKS: Record<'monthly' | 'yearly', PlanFeature[]> = {
   monthly: [

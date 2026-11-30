@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useReducer, type ReactNode } from 'react'
-import { PLANS, TOP_UP, formatCount } from '../data/plans'
+import { PLANS, TOP_UP, formatCount, upgradeQuote } from '../data/plans'
 import { addDays } from '../data/history'
 
 /**
@@ -348,9 +348,10 @@ function reducer(state: BillingState, action: Action): BillingState {
     }
 
     case 'upgrade': {
-      // Upgrades carry unused credits over into the new plan.
+      // PRD 0.1: unused credits either roll over or have their value taken off the first payment.
       const plan = PLANS[action.planId]
-      const credits = (plan.credits ?? 0) + state.creditsRemaining
+      const quote = upgradeQuote(state.planId, action.planId, state.creditsRemaining)
+      const credits = (plan.credits ?? 0) + quote.carry
       return {
         ...state,
         status: 'active',
@@ -367,7 +368,7 @@ function reducer(state: BillingState, action: Action): BillingState {
         paymentFailed: false,
         notice: null,
         success: { kind: 'upgraded', planId: action.planId, via: 'upgrade' },
-        events: [event(`Upgrade to ${plan.name}`, action.today, plan.price), ...state.events],
+        events: [event(`Upgrade to ${plan.name}`, action.today, quote.amount), ...state.events],
       }
     }
 

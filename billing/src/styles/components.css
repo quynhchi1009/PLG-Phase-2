@@ -2385,7 +2385,9 @@
 }
 
 .upc__ledger .upc__total dt,
-.upc__ledger .upc__total dd {
+.upc__ledger .upc__total dd,
+.upc__ledger .upc__due dt,
+.upc__ledger .upc__due dd {
   color: var(--color-content-primary);
   font-weight: 600;
 }

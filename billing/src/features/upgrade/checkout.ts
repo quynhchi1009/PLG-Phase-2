@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { PLANS, TOP_UP, formatCount } from '../../data/plans'
+import { PLANS, TOP_UP, formatCount, upgradeQuote } from '../../data/plans'
 import { FLEX_RESETS_ON, useBilling, type PaidPlanId } from '../../state/billing'
 import { useUi } from '../../state/ui'
 import { formatDate } from '../../data/history'
@@ -18,7 +18,10 @@ export function useCheckout() {
   const planOrder = useCallback(
     (kind: 'upgrade' | 'subscribe', planId: PaidPlanId) => {
       const plan = PLANS[planId]
-      const carry = kind === 'upgrade' ? state.creditsRemaining : 0
+      // PRD 0.1: an upgrade either rolls unused credits over or takes their value off today's payment.
+      const quote =
+        kind === 'upgrade' ? upgradeQuote(state.planId, planId, state.creditsRemaining) : null
+      const carry = quote?.carry ?? 0
       const credits = (plan.credits ?? 0) + carry
       setOrder({
         kind,
@@ -28,12 +31,15 @@ export function useCheckout() {
           `${formatCount(credits)} credits${carry ? ` (incl. ${formatCount(carry)} carried over)` : ''}`,
           plan.cycle ? `renews ${plan.cycle === 'year' ? 'yearly' : 'monthly'}` : 'one-time payment',
         ].join(' · '),
-        amount: plan.price ?? 0,
+        amount: quote?.amount ?? plan.price ?? 0,
+        credit: quote?.credit
+          ? { label: `${formatCount(quote.creditFrom)} unused Flex credits`, amount: quote.credit }
+          : undefined,
         returnTo: route,
       })
       navigate('checkout')
     },
-    [navigate, route, setOrder, state.creditsRemaining],
+    [navigate, route, setOrder, state.creditsRemaining, state.planId],
   )
 
   const upgrade = useCallback((planId: PaidPlanId) => planOrder('upgrade', planId), [planOrder])

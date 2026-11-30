@@ -266,6 +266,34 @@
     justify-content: flex-end;
     margin-inline-start: auto;
   }
+
+  /* Payment details: the card's last row, built like Auto top up: label and line on the left,
+     the control on the shared right edge, no box. Too narrow for both, the button wraps beneath
+     and stays flush right, like the scheduled-switch row. */
+  .payment-details {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .payment-details__text {
+    flex: 1 1 18rem;
+    min-inline-size: 0;
+  }
+
+  .payment-details__text .settings__label {
+    margin: 0;
+  }
+
+  .payment-details > .btn {
+    margin-inline-start: auto;
+  }
+
+  .settings .payment-details__hint--failed {
+    color: var(--color-content-on-negative-elevated);
+  }
 }
 
 /* Auto top up payment buttons (the pay-now confirm and the report prompt). While the charge is in

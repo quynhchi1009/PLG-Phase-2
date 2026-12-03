@@ -126,10 +126,12 @@ export const TOP_UP: Record<'flex' | 'monthly' | 'yearly', { credits: number; pr
 }
 
 /**
- * Dollar value of one Flex credit: the Flex price per credit ($249 for 623, the same for the plan and its
- * one top-up). Assumption until the product owner confirms which rate values leftover credits (0.1 audit, B1).
+ * Dollar value of one unused credit: the current plan's own price per credit (Flex $249 / 623, Growth monthly
+ * $99 / 267). Assumption until the product owner confirms which rate values leftover credits (0.1 audit, B1, B5).
  */
-export const FLEX_CREDIT_VALUE = 249 / 623
+export function creditValue(from: PlanId) {
+  return perCredit(PLANS[from]) ?? 0
+}
 
 /** What an upgrade costs today and what happens to the unused credits (PRD 0.1, credits when upgrading). */
 export interface UpgradeQuote {
@@ -152,15 +154,17 @@ const cents = (n: number) => Math.round(n * 100) / 100
  * - Flex → Growth monthly, credits worth ≤ $99: no rollover; their value comes off month 1.
  * - Flex → Growth monthly, credits worth > $99: full $99; credits roll over.
  * - Flex → Growth yearly: no rollover; their value comes off the first payment.
- * - Any other upgrade (Growth monthly → yearly): not changed yet; credits roll over at full price.
+ * - Growth monthly → Growth yearly: no rollover; their value comes off the first payment.
+ * - Anything else (e.g. to Business, sales-led): credits roll over at full price.
  */
 export function upgradeQuote(from: PlanId, to: PlanId, creditsRemaining: number): UpgradeQuote {
   const price = PLANS[to].price ?? 0
   const rollOver = { price, credit: 0, creditFrom: 0, carry: creditsRemaining, amount: price }
-  if (from !== 'flex' || creditsRemaining <= 0) return rollOver
-  const worth = cents(creditsRemaining * FLEX_CREDIT_VALUE)
-  if (to === 'monthly' && worth > price) return rollOver
-  if (to !== 'monthly' && to !== 'yearly') return rollOver
+  const takesValueOff =
+    (from === 'flex' && (to === 'monthly' || to === 'yearly')) || (from === 'monthly' && to === 'yearly')
+  if (!takesValueOff || creditsRemaining <= 0) return rollOver
+  const worth = cents(creditsRemaining * creditValue(from))
+  if (from === 'flex' && to === 'monthly' && worth > price) return rollOver
   const credit = Math.min(worth, price)
   return { price, credit, creditFrom: creditsRemaining, carry: 0, amount: cents(price - credit) }
 }

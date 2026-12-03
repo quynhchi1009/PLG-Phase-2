@@ -2247,7 +2247,8 @@
   font-size: var(--text-md);
 }
 
-.upc__save {
+.upc__save,
+.upc__price .upc__save {
   color: var(--color-interactive-primary);
   font-weight: 600;
 }
@@ -2394,6 +2395,13 @@
 
 .upc > .btn {
   margin-block-start: var(--space-1);
+}
+
+/* A secondary link under Confirm and pay sits with the button, not a full section gap below it. */
+.upc__footer {
+  display: flex;
+  justify-content: center;
+  margin-block-start: calc(var(--space-4) * -1);
 }
 
 @media (max-width: 760px) {

@@ -1,11 +1,12 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Badge, Checklist } from '../../components/ui/primitives'
-import { PLANS, UPGRADE_PERKS, formatCount, formatPrice, upgradeQuote } from '../../data/plans'
+import { PLANS, UPGRADE_PERKS } from '../../data/plans'
 import { canTopUp, useBilling } from '../../state/billing'
 import { useUi } from '../../state/ui'
 import { useCheckout } from './checkout'
+import { UpgradeBody } from './UpgradeConfirm'
 
 /** Growth-only perk, shown in this prompt where it helps a customer decide to move up. */
 const AUTO_TOP_UP_PERK = {
@@ -31,7 +32,7 @@ export function UpgradePrompt({
   const descId = useId()
   const { state } = useBilling()
   const { navigate, toast } = useUi()
-  const { upgrade, topUp } = useCheckout()
+  const { topUp } = useCheckout()
   const topUpOpen = canTopUp(state)
   const short = reason === 'insufficient' ? "You don't have enough credits for this report. " : ''
 
@@ -44,7 +45,7 @@ export function UpgradePrompt({
     topUp()
   }
 
-  let body
+  let body: ReactNode = null
   if (state.planId === 'flex' && topUpOpen) {
     body = (
       <>
@@ -98,52 +99,36 @@ export function UpgradePrompt({
         </section>
       </>
     )
-  } else {
-    // Growth monthly, or Flex with its one top-up already used: offer Growth yearly.
-    const y = PLANS.yearly
-    body = (
-      <>
-        <h2 id={headingId} tabIndex={-1} className="dialog__title dialog__title--left">
-          Upgrade your plan
-        </h2>
-        <p id={descId} className="dialog__lede dialog__lede--left">
-          {short}
-          {state.planId === 'flex'
-            ? 'Upgrade to a Growth plan and enjoy lower report costs.'
-            : 'Switch to yearly for credits that last longer.'}
-        </p>
-        <section className="confirm-plan confirm-plan--plain" aria-label="Growth billed yearly">
-          <p className="confirm-plan__name">{y.name}</p>
-          <p className="confirm-plan__price">
-            {formatPrice(y.price ?? 0)}
-            <span>/ year · {formatCount(y.credits ?? 0)} credits</span>
-            <Badge tone="accent">{y.badge}</Badge>
-          </p>
-          <Checklist items={UPGRADE_PERKS.yearly} size="sm" />
-          <div className="dialog__actions dialog__actions--stack">
-            <Button
-              data-autofocus
-              block
-              onClick={() => {
-                onClose()
-                upgrade('yearly')
-              }}
-            >
-              Confirm and pay {formatPrice(upgradeQuote(state.planId, 'yearly', state.creditsRemaining).amount)}
-            </Button>
-            <Button variant="link" onClick={viewPlans}>
-              View other upgrade options
-            </Button>
-          </div>
-        </section>
-      </>
-    )
   }
 
   return (
     <Dialog open={open} onClose={onClose} labelledBy={headingId} describedBy={descId} size="md">
-      {open && <div className="dialog__body">{body}</div>}
+      {open &&
+        (body ? (
+          <div className="dialog__body">{body}</div>
+        ) : (
+          // Growth monthly, or Flex with its one top-up already used: offer Growth yearly, in the same layout as
+          // every other upgrade pop-up (plan card, credit ledger with Unused credits and Due today, Confirm and pay).
+          <UpgradeBody
+            planId="yearly"
+            renewing={false}
+            headingId={headingId}
+            descId={descId}
+            onClose={onClose}
+            title="Upgrade your plan"
+            lede={`${short}${
+              state.planId === 'flex'
+                ? 'Upgrade to a Growth plan and enjoy lower report costs.'
+                : 'Switch to yearly for credits that last longer.'
+            }`}
+            lockCycle
+            footer={
+              <Button variant="link" onClick={viewPlans}>
+                View other upgrade options
+              </Button>
+            }
+          />
+        ))}
     </Dialog>
   )
 }
-

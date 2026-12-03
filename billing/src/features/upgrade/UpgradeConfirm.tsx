@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Check, CircleHelp } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
@@ -51,12 +51,21 @@ export function UpgradeConfirm({ planId, onClose }: { planId: PaidPlanId | null;
   )
 }
 
-function UpgradeBody({
+/**
+ * The upgrade pop-up body: plan card, credit ledger, Confirm and pay. Also used by the report page's
+ * "Upgrade your plan" prompt (UpgradePrompt), which passes its own title, reason line and secondary link,
+ * so every upgrade pop-up reads the same way.
+ */
+export function UpgradeBody({
   planId,
   renewing,
   headingId,
   descId,
   onClose,
+  title,
+  lede,
+  lockCycle = false,
+  footer,
 }: {
   planId: PaidPlanId
   /** Re-subscribing after an auto-cancellation: nothing carries over. */
@@ -64,6 +73,14 @@ function UpgradeBody({
   headingId: string
   descId: string
   onClose: () => void
+  /** Replaces "Upgrade confirmation". */
+  title?: string
+  /** Replaces the "You're upgrading from…" line. */
+  lede?: ReactNode
+  /** Hide the Monthly ⟷ Yearly switch (the prompt offers one plan). */
+  lockCycle?: boolean
+  /** Shown under Confirm and pay, e.g. "View other upgrade options". */
+  footer?: ReactNode
 }) {
   const { state } = useBilling()
   const { upgrade, subscribe } = useCheckout()
@@ -83,17 +100,19 @@ function UpgradeBody({
   // Rolled-over credits expire with the new plan's first renewal (PRD, Part 2).
   const renewsOn = formatDate(nextBillingDate(plan.cycle, TODAY))
   // Growth's period can still be switched here when coming from Flex or renewing.
-  const canSwitch = growth && (fromFlex || renewing)
+  const canSwitch = growth && (fromFlex || renewing) && !lockCycle
   const perks = canSwitch ? GROWTH_PERKS : growth ? UPGRADE_PERKS[target as 'monthly' | 'yearly'] : plan.features
 
   return (
     <div className="dialog__body upc">
       <div className="upc__head">
         <h2 id={headingId} tabIndex={-1} className="dialog__title dialog__title--left">
-          {renewing ? 'Plan confirmation' : 'Upgrade confirmation'}
+          {title ?? (renewing ? 'Plan confirmation' : 'Upgrade confirmation')}
         </h2>
         <p id={descId} className="dialog__lede dialog__lede--left">
-          {renewing ? (
+          {lede ? (
+            lede
+          ) : renewing ? (
             <>
               You're subscribing to the <strong>{plan.tier}</strong> plan
             </>
@@ -117,7 +136,16 @@ function UpgradeBody({
           <h3 className="upc__name">{plan.tier}</h3>
           <p className="upc__price">
             {formatPrice(plan.price ?? 0)}
-            <span>/ {plan.cycle ?? 'one-time'}</span>
+            <span>
+              / {plan.cycle ?? 'one-time'}
+              {/* With no Monthly ⟷ Yearly switch to carry it, the yearly saving sits beside the price (as in Figma). */}
+              {yearly && !canSwitch && plan.badge && (
+                <>
+                  {' · '}
+                  <span className="upc__save">{plan.badge}</span>
+                </>
+              )}
+            </span>
           </p>
 
           {canSwitch && (
@@ -179,7 +207,7 @@ function UpgradeBody({
         {quote && quote.credit > 0 && (
           <div className="upc__carry">
             <dt>
-              {formatCount(quote.creditFrom)} unused Flex credits
+              Unused credits
               <InfoTip label="Why unused credits come off the price" icon={<CircleHelp size={16} aria-hidden />}>
                 {target === 'monthly'
                   ? `Their value is taken off your first month. From ${renewsOn} you pay ${formatPrice(plan.price ?? 0)} a month.`
@@ -215,6 +243,7 @@ function UpgradeBody({
       >
         Confirm and pay
       </Button>
+      {footer && <div className="upc__footer">{footer}</div>}
     </div>
   )
 }

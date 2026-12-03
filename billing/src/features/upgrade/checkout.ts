@@ -33,7 +33,7 @@ export function useCheckout() {
         ].join(' · '),
         amount: quote?.amount ?? plan.price ?? 0,
         credit: quote?.credit
-          ? { label: `${formatCount(quote.creditFrom)} unused Flex credits`, amount: quote.credit }
+          ? { label: 'your unused credits', amount: quote.credit }
           : undefined,
         returnTo: route,
       })
